@@ -76,23 +76,26 @@ export default function ProductsPage({ token, onSignOut }) {
     searchTimer.current = window.setTimeout(() => {
       setSearch(searchInput);
       setPage(1);
-    }, 2000);
+    }, 1000);
   }
-
+  
   function handlePriceKeyUp() {
+    window.clearTimeout(searchTimer.current);
     const from = priceStart.trim();
     const to = priceEnd.trim();
-    if (from && to) {
-      if (Number(to) < Number(from)) {
-        pushToast("error", "Price End must be greater than or equal to Price Start.");
-        return;
+    searchTimer.current = window.setTimeout(()=> {
+      if (from && to) {
+        if (Number(to) < Number(from)) {
+          pushToast("error", "Price End must be greater than or equal to Price Start.");
+          return;
+        }
+        setPriceRange({ from, to });
+        setPage(1);
+      } else if (!from && !to) {
+        setPriceRange(null);
+        setPage(1);
       }
-      setPriceRange({ from, to });
-      setPage(1);
-    } else if (!from && !to) {
-      setPriceRange(null);
-      setPage(1);
-    }
+    },1000);
   }
 
   function clearFilters() {
