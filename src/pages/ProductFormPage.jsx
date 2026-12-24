@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Pencil, Save } from "lucide-react";
+import { ArrowLeft, Pencil, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getProduct, saveProduct } from "../api/productApi.js";
 import { ApiError } from "../api/http.js";
@@ -21,8 +21,6 @@ export default function ProductFormPage({ token, onSignOut }) {
   const navigate = useNavigate();
   const { notifyResponse, pushToast } = useToast();
   const [product, setProduct] = useState({ productName: "", description: "", price: "" });
-  const [originalProduct, setOriginalProduct] = useState(null);
-  const [editable, setEditable] = useState(isCreate);
   const [loading, setLoading] = useState(!isCreate);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +33,6 @@ export default function ProductFormPage({ token, onSignOut }) {
         if (active) {
           const detail = response?.data || { productName: "", description: "", price: "" };
           setProduct(detail);
-          setOriginalProduct(detail);
         }
       })
       .catch((requestError) => {
@@ -94,11 +91,7 @@ export default function ProductFormPage({ token, onSignOut }) {
             <h1>{isCreate ? "Create Product" : "Product Details"}</h1>
             <p>{isCreate ? "Add a new item to your product catalog." : "Review product information and make changes."}</p>
           </div>
-          {editable ? (
-            <button className="button button--primary" type="submit" form="product-form" disabled={loading || busy}><Save size={16} />{busy ? "Saving…" : "Submit"}</button>
-          ) : (
-            <button className="button button--primary" onClick={() => setEditable(true)} disabled={loading || Boolean(error)}><Pencil size={16} /> Update</button>
-          )}
+          <button className="button button--primary" type="submit" form="product-form" disabled={loading || busy || Boolean(error)}><Save size={16} />{busy ? "Saving…" : isCreate ? "Submit" : "Update"}</button>
         </div>
 
         <form className="panel product-form" id="product-form" onSubmit={handleSubmit}>
@@ -107,22 +100,22 @@ export default function ProductFormPage({ token, onSignOut }) {
             <>
               <div className="form-section-heading">
                 <div><span className="section-icon"><Pencil size={17} /></span><div><h2>Product information</h2><p>Fields marked with <span className="required-mark">*</span> are required.</p></div></div>
-                <span className={`record-status ${editable ? "record-status--editing" : ""}`}><span />{editable ? "Editing" : "Read only"}</span>
+                <span className="record-status record-status--editing"><span />Editing</span>
               </div>
               <div className="form-fields">
                 <label className="form-field" htmlFor="productName">
                   <span>Product Name <span className="required-mark">*</span></span>
-                  <input id="productName" name="productName" placeholder="Enter a product name" value={product.productName || ""} onChange={updateField} disabled={!editable || busy} required />
+                  <input id="productName" name="productName" placeholder="Enter a product name" value={product.productName || ""} onChange={updateField} required />
                 </label>
                 <label className="form-field" htmlFor="description">
                   <span>Description</span>
-                  <textarea id="description" name="description" placeholder="Add a short description" rows="4" value={product.description || ""} onChange={updateField} disabled={!editable || busy} />
+                  <textarea id="description" name="description" placeholder="Add a short description" rows="4" value={product.description || ""} onChange={updateField} />
                 </label>
                 <label className="form-field" htmlFor="price">
                   <span>Price <span className="required-mark">*</span></span>
                   <div className="price-input">
                     <span>Rp</span>
-                    <input id="price" name="price" type="number" min="0.01" step="any" placeholder="0" value={product.price ?? ""} onChange={updateField} disabled={!editable || busy} required />
+                    <input id="price" name="price" type="number" min="0.01" step="any" placeholder="0" value={product.price ?? ""} onChange={updateField} required />
                   </div>
                   <small>Enter the price in Indonesian Rupiah.</small>
                 </label>
@@ -132,12 +125,6 @@ export default function ProductFormPage({ token, onSignOut }) {
                 <div className="metadata-item"><span>Created</span><strong>{metadataCreated}</strong></div>
                 <div className="metadata-item"><span>Updated</span><strong>{metadataUpdated}</strong></div>
               </div>
-              {editable && !isCreate && (
-                <div className="form-actions">
-                  <button type="button" className="button button--quiet" onClick={() => { setProduct(originalProduct || product); setEditable(false); }} disabled={busy}>Cancel</button>
-                </div>
-              )}
-              {!editable && !isCreate && <div className="read-only-note"><Check size={15} /> Product information is currently read only.</div>}
             </>
           )}
         </form>

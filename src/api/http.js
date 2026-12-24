@@ -1,4 +1,5 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+const inFlightRequests = new Map();
 
 export class ApiError extends Error {
   constructor(message, status, response) {
@@ -9,7 +10,22 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = "POST", body, token, notify, successMessage } = {}) {
+export function request(path, { method = "POST", body, token, notify, successMessage, dedupe = false } = {}) {
+  const key = dedupe ? JSON.stringify([method, path, body, token]) : null;
+  if (key && inFlightRequests.has(key)) return inFlightRequests.get(key);
+
+  const pending = performRequest(path, { method, body, token, notify, successMessage });
+  if (key) {
+    inFlightRequests.set(key, pending);
+    const clear = () => {
+      if (inFlightRequests.get(key) === pending) inFlightRequests.delete(key);
+    };
+    pending.then(clear, clear);
+  }
+  return pending;
+}
+
+async function performRequest(path, { method, body, token, notify, successMessage }) {
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {

@@ -39,6 +39,7 @@ export default function ProductsPage({ token, onSignOut }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const searchTimer = useRef(null);
+  const initialListToastShown = useRef(false);
 
   const loadProducts = useCallback(async (requestedPage = page) => {
     setLoading(true);
@@ -49,8 +50,10 @@ export default function ProductsPage({ token, onSignOut }) {
       filters.priceFrom = Number(priceRange.from);
       filters.priceTo = Number(priceRange.to);
     }
+    const notify = initialListToastShown.current ? undefined : notifyResponse;
+    initialListToastShown.current = true;
     try {
-      const response = await getProducts(filters, token, notifyResponse);
+      const response = await getProducts(filters, token, notify);
       const rows = Array.isArray(response?.data) ? response.data : [];
       const pageCount = Number(response?.totalPage) || 0;
       setProducts(rows);
